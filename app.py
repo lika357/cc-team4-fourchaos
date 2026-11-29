@@ -1,4 +1,5 @@
 import csv
+import re
 import hmac
 import io
 import json
@@ -167,14 +168,14 @@ def index():
 @app.get("/poster")
 def poster():
     base = os.environ.get("ISKRA_BASE_URL", request.host_url).rstrip("/")
-    return render_template("poster.html", address=base + url_for("guide", channel="foyer"))
+    return render_template("poster.html", address=base + url_for("tempo", channel="foyer"))
 
 
 @app.get("/qr.svg")
 def qr():
     base = os.environ.get("ISKRA_BASE_URL", request.host_url).rstrip("/")
     output = io.BytesIO()
-    qrcode.make(base + url_for("guide", channel="foyer"), image_factory=SvgPathImage).save(output)
+    qrcode.make(base + url_for("tempo", channel="foyer"), image_factory=SvgPathImage).save(output)
     return Response(output.getvalue(), mimetype="image/svg+xml")
 
 
@@ -217,6 +218,9 @@ def answer():
             """, (key, goal))
     if goal == "other" and request.form.get("action") != "detail":
         return redirect(url_for("foyer", edit=1) + "#purpose", code=303)
+    page = request.form.get("return_page")
+    if page in PACE_SCREENS:
+        return redirect(url_for("tempo", channel="foyer", page=page, saved=1), code=303)
     return redirect(url_for("foyer", thanks=1), code=303)
 
 
@@ -317,13 +321,47 @@ def staff():
         SELECT card,source,COUNT(DISTINCT visit) FROM interactions JOIN visits ON id=visit
         WHERE kind='place' AND interactions.day BETWEEN ? AND ? GROUP BY card,source ORDER BY 3 DESC
     """, bounds) if row[0] in PLACES]
-    return render_template("staff.html", start=start, end=end, sources=sources, destinations=destinations,
+    choices = db().execute("""
+        SELECT card,kind,source,COUNT(DISTINCT visit) AS n FROM interactions
+        JOIN visits ON visits.id=interactions.visit
+        WHERE kind IN ('pace','activity') AND interactions.day BETWEEN ? AND ?
+        GROUP BY card,kind,source ORDER BY kind DESC,n DESC,card
+    """,bounds).fetchall()
+    return render_template("staff.html", start=start, end=end, sources=sources, destinations=destinations, choices=choices, labels=PACE_LABELS,
                            counts=counts, goals=GOALS, interactions=interactions,
                            cards={card["id"]: card["title"] for card in cards()}, flow=flow)
 
 
 from guide import install
 install(app, db, visit, check_form, today)
+
+# The public prototype and the live guide use the same editorial content.
+WALK_HTML = (ROOT / "walks.html").read_text(encoding="utf-8-sig")
+PACE_LABELS = dict(re.findall(r'class="choice" href="#(\w+)"><strong>([^<]+?) ↗</strong>', WALK_HTML))
+PACE_SCREENS = dict(re.findall(r'<section id="(\w+)"[^>]*>(.*?)</section>', WALK_HTML, re.S))
+
+
+@app.get("/visit/<channel>")
+def tempo(channel):
+    if channel not in ("foyer", "home"):
+        abort(404)
+    page = request.args.get("page", "walks")
+    if page not in PACE_SCREENS:
+        abort(404)
+    key = visit(channel)
+    token = session.setdefault("csrf", secrets.token_urlsafe(24))
+    content = PACE_SCREENS[page]
+    leaf = 'class="choice"' not in content
+    if page in ("quick", "slow") or leaf:
+        kind = "activity" if leaf else "pace"
+        with db():
+            db().execute("INSERT OR IGNORE INTO interactions VALUES (?, ?, '', ?, ?)",
+                         (key,kind,page,today()))
+    content = re.sub(r'href="#(\w+)"', lambda m: 'href="' + url_for("tempo",channel=channel,page=m[1]) + '"', content)
+    if leaf and channel == "foyer":
+        content += render_template("purpose.html", csrf=token, goals=GOALS, page=page,
+                                   saved=request.args.get("saved") == "1")
+    return WALK_HTML.split("<section",1)[0] + "<section>" + content + "</section></main></html>"
 
 if __name__ == "__main__":
     import argparse
