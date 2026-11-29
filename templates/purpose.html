@@ -1,0 +1,8 @@
+{% if saved %}<p role="status">Спасибо, цель визита сохранена.</p>{% endif %}
+<details><summary>А что привело вас сегодня в ГЭС-2?</summary>
+<p>Ответ по желанию. Он поможет команде понять цель визита.</p>
+<form method="post" action="/answer"><input type="hidden" name="csrf" value="{{ csrf }}">
+<input type="hidden" name="return_page" value="{{ page }}">
+<label>Цель визита <select required name="goal"><option value="">Выберите вариант</option>
+{% for key,label in goals.items() if key!='walk_photo' %}<option value="{{ key }}">{{ label }}</option>{% endfor %}
+</select></label><button>Сохранить ответ</button></form></details>

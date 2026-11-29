@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}Искра · ГЭС-2{% endblock %}</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+<script src="{{ url_for('static', filename='guest.js') }}" defer></script>
+</head>
+<body>
+<header><span class="brand"><b aria-hidden="true">✦</b> ИСКРА</span><span>ГЭС-2</span></header>
+<main class="{% block layout %}{% endblock %}">{% block main %}{% endblock %}</main>
+</body>
+</html>
