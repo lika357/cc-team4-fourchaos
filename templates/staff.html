@@ -3,11 +3,14 @@
 {% block layout %}staff{% endblock %}
 {% block main %}
 <h1>Панель маркетолога</h1>
+<p id="sync" role="status">Автообновление каждые 3 секунды</p>
+<script defer src="/static/report.js"></script>
 <section class="panel"><h2>Темп и интересы</h2><p>Сессии за выбранный период. Повторный просмотр одной карточки внутри сессии учтён один раз. Одна сессия может изучить несколько вариантов.</p>
-{% for item in choices %}<p><strong>{{ labels.get(item.card,item.card) }}</strong> · {{ 'выбор темпа' if item.kind=='pace' else 'открытие карточки' }} · {{ 'QR в фойе' if item.source=='foyer' else 'из дома' }} · {{ item.n }}</p>{% else %}<p>Пока нет просмотров.</p>{% endfor %}</section>
+{% for item in choices %}<p><strong>{{ labels.get(item.card,item.card) }}</strong> · {{ {'pace':'выбор темпа','topic':'выбор занятия','activity':'открытие карточки'}[item.kind] }} · {{ 'QR в фойе' if item.source=='foyer' else 'из дома' }} · {{ item.n }}</p>{% else %}<p>Пока нет просмотров.</p>{% endfor %}</section>
 <section class="panel">
 <h2>Зачем пришли</h2>
 <form class="filters" method="get">
+{% if show %}<input type="hidden" name="view" value="show">{% endif %}
 <label>С <input type="date" name="start" value="{{ start }}" required></label>
 <label>По <input type="date" name="end" value="{{ end }}" required></label>
 <button class="primary">Обновить отчёт</button>
@@ -38,7 +41,7 @@
 <p>Сессий с показом — {{ row.shown }}, с открытием — {{ row.opened }} ({{ '%.0f'|format(100 * row.opened / row.shown) }}%).</p>
 {% else %}<p>Пока нет показов.</p>{% endfor %}
 </section>
-<section class="panel"><h2>Исторический поток</h2>
+{% if not show %}<section class="panel"><h2>Исторический поток</h2>
 <p class="note">Период · даты в таблице. Входы отражают проходы, сканирования — отдельную процедуру учёта.</p>
 {% if flow %}<div class="table-wrap"><table>
 <thead><tr><th>Дата</th><th>Центральный вход</th><th>Парковка</th><th>Входы по счётчикам</th><th>Сканирования билетов</th><th>Источник</th></tr></thead>
@@ -50,4 +53,4 @@
 {% endfor %}</tbody></table></div>
 {% else %}<p>Нет данных. Импортируйте CSV.</p>{% endif %}
 </section>
-{% endblock %}
+{% endif %}{% endblock %}

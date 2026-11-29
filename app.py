@@ -315,7 +315,8 @@ def staff():
         WHERE shown.kind='show' AND visits.source='foyer' AND shown.day BETWEEN ? AND ?
         GROUP BY shown.goal, shown.card ORDER BY shown.goal, shown.card
     """, bounds).fetchall()
-    flow = db().execute("SELECT * FROM daily_flow ORDER BY day DESC").fetchall()
+    show = request.args.get("view") == "show"
+    flow = [] if show else db().execute("SELECT * FROM daily_flow ORDER BY day DESC").fetchall()
     from guide import PLACES
     destinations = [(PLACES[row[0]][0],row[1],row[2]) for row in db().execute("""
         SELECT card,source,COUNT(DISTINCT visit) FROM interactions JOIN visits ON id=visit
@@ -324,10 +325,10 @@ def staff():
     choices = db().execute("""
         SELECT card,kind,source,COUNT(DISTINCT visit) AS n FROM interactions
         JOIN visits ON visits.id=interactions.visit
-        WHERE kind IN ('pace','activity') AND interactions.day BETWEEN ? AND ?
+        WHERE kind IN ('pace','activity','topic') AND interactions.day BETWEEN ? AND ?
         GROUP BY card,kind,source ORDER BY kind DESC,n DESC,card
     """,bounds).fetchall()
-    return render_template("staff.html", start=start, end=end, sources=sources, destinations=destinations, choices=choices, labels=PACE_LABELS,
+    return render_template("staff.html", start=start, end=end, sources=sources, destinations=destinations, choices=choices, labels=PACE_LABELS, show=show,
                            counts=counts, goals=GOALS, interactions=interactions,
                            cards={card["id"]: card["title"] for card in cards()}, flow=flow)
 
@@ -352,8 +353,8 @@ def tempo(channel):
     token = session.setdefault("csrf", secrets.token_urlsafe(24))
     content = PACE_SCREENS[page]
     leaf = 'class="choice"' not in content
-    if page in ("quick", "slow") or leaf:
-        kind = "activity" if leaf else "pace"
+    if page != "walks":
+        kind = "activity" if leaf else ("pace" if page in ("quick", "slow") else "topic")
         with db():
             db().execute("INSERT OR IGNORE INTO interactions VALUES (?, ?, '', ?, ?)",
                          (key,kind,page,today()))
