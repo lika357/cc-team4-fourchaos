@@ -25,6 +25,8 @@ app.config.update(
 PLAN = "https://ges-2.org/floor-plan"
 CALENDAR = "https://ges-2.org/calendar"
 GOALS = {
+    "walk": "Прогуляться",
+    "photo": "Сделать фотографии",
     "walk_photo": "Погулять или поснимать",
     "meet": "Встретиться",
     "work_study": "Поработать или поучиться",

@@ -12,11 +12,14 @@
 <h1>{{ 'Где поучиться' if goal=='work_study' else questions[goal] }}</h1>
 {% for id in options[goal] %}{% set p=places[id] %}
 <a class="location" href="{{ url_for('guide',channel=channel,goal=goal,place=id) }}">
-{% if p[4] %}<img alt="Библиотека ГЭС-2" src="https://cdn.v-a-c.org/v-a-c-static/store/verstkaimage/page_translation-77/image_desktop/{{ p[4] }}.jpg">{% endif %}
+{% if gallery.get(id) %}<img loading="lazy" alt="{{ 'Лестницы в интерьере ГЭС-2' if id=='stairs' else p[0] }}" src="{{ gallery[id][0] }}">{% endif %}
 <h2>{{ p[0] }} ↗</h2><p>{{ p[1] }}</p></a>{% endfor %}
 {% if goal=='work_study' %}<small>На фотографиях — Библиотека. Источник: сайт ГЭС-2.</small>{% endif %}
 {% else %}{% set p=places[place] %}
 <h1>{{ p[0] }}</h1><p>{{ p[1] }}</p><section class="panel"><h2>Как найти</h2><p>{{ p[2] }}</p>
+{% if gallery.get(place) %}<div class="photos">{% for photo in gallery[place] %}<a href="{{ photo }}"><img src="{{ photo }}" loading="lazy" alt="{{ 'Лестницы ГЭС-2' if place=='stairs' else p[0] }} · фото {{ loop.index }}"></a>{% endfor %}</div>
+{% if place=='stairs' %}<small>Архитектурные ракурсы лестниц внутри здания. <a href="https://www.behance.net/gallery/141521331/GES-2-Moscow">Фотосерия GES-2 Moscow</a> · <a href="https://style.rbc.ru/impressions/61a9dc689a7947b981d12f58">РБК Стиль</a></small>
+{% else %}<small>Фотографии из материалов ГЭС-2.</small>{% endif %}{% endif %}
 <a class="button primary" href="https://ges-2.org/{{ p[3] }}">Открыть {{ 'план' if p[3]=='floor-plan' else 'страницу ГЭС-2' }} ↗</a>
 {% if p[3]!='floor-plan' %}<a class="button secondary" href="https://ges-2.org/floor-plan">План здания</a>{% endif %}
 {% if place=='cafe' %}<a class="button secondary" href="/place/ostanovka">Поделиться точкой</a>{% endif %}</section>

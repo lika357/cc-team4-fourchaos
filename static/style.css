@@ -43,3 +43,4 @@ th, td { border-bottom: 1px solid #ded9c7; padding: .5rem; }
 
 .guide {background:white;padding:clamp(1rem,4vw,2rem);border-top:7px solid #1756ac}
 .guide h1 {margin:.4em 0 .55em}.guide .eyebrow {color:#17468e}.back {display:inline-block;margin:1rem 0}.rowlink,.location {color:#171c24;background:white;border:0;border-top:1px solid #afb7c2;border-radius:0;text-align:left;display:block;padding:1rem 0;text-decoration:none}.rowlink span {float:right;color:#164a98}.location img {width:100%;height:170px;object-fit:cover;margin-bottom:.7rem}.guide .panel {background:#f2f5fa;border-radius:.3rem}.guide .primary {background:#193e81}
+.photos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.45rem;margin:1rem 0}.photos img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover}.photos a:first-child{grid-column:1/-1}
