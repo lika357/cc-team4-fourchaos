@@ -1,0 +1,77 @@
+{% extends 'base.html' %}
+{% block title %}Панель маркетолога · Искра{% endblock %}
+{% block layout %}staff{% endblock %}
+{% block main %}
+<h1>Панель маркетолога</h1>
+<p id="live-status" role="status">Автообновление каждые 3 секунды</p>
+<script>
+setInterval(async () => {
+  if (document.activeElement?.closest('.filters')) return;
+  try {
+    const r = await fetch(location.href, {cache:'no-store'});
+    if (!r.ok) throw Error(r.status);
+    const doc = new DOMParser().parseFromString(await r.text(), 'text/html');
+    const fresh = doc.querySelectorAll('section.panel');
+    const current = document.querySelectorAll('section.panel');
+    if (fresh.length !== current.length) throw Error('layout');
+    current.forEach((el,i) => el.replaceWith(fresh[i]));
+    document.getElementById('live-status').textContent = 'Обновлено: ' + new Date().toLocaleTimeString();
+  } catch(e) { document.getElementById('live-status').textContent = 'Нет связи. Повторяем запрос…'; }
+}, 3000);
+</script>
+<section class="panel"><h2>Переходы по экранам</h2><p>Все открытия, включая повторные и перезагрузки; отдельно — уникальные сессии.</p>
+{% for row in page_events %}<p>{{ labels.get(row.page,row.page) }} · {{ row.source }} · открытий: <b>{{ row.hits }}</b> · сессий: {{ row.sessions }}</p>{% else %}<p>Пока нет переходов.</p>{% endfor %}</section>
+<section class="panel"><h2>Темп и интересы</h2><p>Сессии за выбранный период. Повторный просмотр одной карточки внутри сессии учтён один раз. Одна сессия может изучить несколько вариантов.</p>
+{% for item in choices %}<p><strong>{{ labels.get(item.card,item.card) }}</strong> · {{ 'выбор темпа' if item.kind=='pace' else 'открытие карточки' }} · {{ 'QR в фойе' if item.source=='foyer' else 'из дома' }} · {{ item.n }}</p>{% else %}<p>Пока нет просмотров.</p>{% endfor %}</section>
+<section class="panel">
+<h2>Зачем пришли</h2>
+<form class="filters" method="get">
+{% if show_mode %}<input type="hidden" name="view" value="show">{% endif %}
+<label>С <input type="date" name="start" value="{{ start }}" required></label>
+<label>По <input type="date" name="end" value="{{ end }}" required></label>
+<button class="primary">Обновить отчёт</button>
+</form>
+{% set qr = sources.get('foyer', 0) %}
+{% set answered = counts.values()|sum %}
+{% if answered %}
+{% set leaders = counts|dictsort(by='value',reverse=true) %}
+{% set top = leaders[0][1] %}
+<p><strong>Чаще всего среди ответивших</strong> — {% for code,n in leaders if n==top %}{{ goals[code] }}{% if not loop.last %}, {% endif %}{% endfor %}. По {{ top }} из {{ answered }} для каждой ведущей цели. Эти ответы описывают гостей, которые решили ответить.</p>
+{% endif %}
+<div class="metrics">
+<div><strong>{{ qr }}</strong> Сессии по QR в фойе</div>
+<div><strong>{{ answered }}</strong> Ответили</div>
+<div><strong>{{ qr - answered }}</strong> Без ответа</div>
+<div><strong>{{ ('%.0f'|format(100 * answered / qr) ~ '%') if qr else '—' }}</strong> Отклик</div>
+</div>
+<p class="note">Источник · события Искры. QR указывает источник ссылки. Домашние открытия · {{ sources.get('home', 0) }}. Пересланные точки · {{ sources.get('shared', 0) }}.</p>
+{% if answered %}
+<ul class="goals">{% for key, label in goals.items() %}
+{% set count = counts.get(key, 0) %}
+<li><span>{{ label }}</span><strong>{{ count }} · {{ '%.0f'|format(100 * count / answered) }}%</strong></li>
+{% endfor %}</ul>
+{% else %}<p>Пока нет ответов.</p>{% endif %}
+</section>
+<section class="panel"><h2>Какие места открывали</h2>
+{% for title,channel,n in destinations %}<p>{{ title }} · {{ 'QR' if channel=='foyer' else 'из дома' }} · сессий с просмотром: <strong>{{ n }}</strong></p>
+{% else %}<p>За выбранный период карточки мест ещё не открывали.</p>{% endfor %}</section>
+<section class="panel"><h2>Что заинтересовало гостей</h2>
+<p class="note">Сессии по QR за выбранный период, по дате показа. Открытия показывают интерес к карточке.</p>
+{% for row in interactions %}
+<p><strong>{{ cards.get(row.card, row.card) }}</strong> · {{ goals[row.goal] }}</p>
+<p>Сессий с показом — {{ row.shown }}, с открытием — {{ row.opened }} ({{ '%.0f'|format(100 * row.opened / row.shown) }}%).</p>
+{% else %}<p>Пока нет показов.</p>{% endfor %}
+</section>
+{% if not show_mode %}<section class="panel"><h2>Исторический поток</h2>
+<p class="note">Период · даты в таблице. Входы отражают проходы, сканирования — отдельную процедуру учёта.</p>
+{% if flow %}{% set totals=namespace(days=0,entries=0,scans=0,gap=0) %}{% for row in flow if row.central is not none and row.parking is not none and row.scans is not none %}{% set totals.days=totals.days+1 %}{% set totals.entries=totals.entries+row.central+row.parking %}{% set totals.scans=totals.scans+row.scans %}{% set totals.gap=totals.gap+((row.central+row.parking-row.scans)|abs) %}{% endfor %}{% if totals.days %}<p>За полные дни исходной таблицы · проходы <b>{{ totals.entries }}</b> · сканирования <b>{{ totals.scans }}</b> · среднее абсолютное расхождение в день <b>{{ (totals.gap/totals.days)|round(1) }}</b>.</p>{% endif %}<div class="table-wrap"><table>
+<thead><tr><th>Дата</th><th>Центральный вход</th><th>Парковка</th><th>Входы по счётчикам</th><th>Сканирования билетов</th><th>Источник</th></tr></thead>
+<tbody>{% for row in flow %}
+<tr><td>{{ row.day }}</td><td>{{ row.central if row.central is not none else 'Нет данных' }}</td>
+<td>{{ row.parking if row.parking is not none else 'Нет данных' }}</td>
+<td>{{ row.central + row.parking if row.central is not none and row.parking is not none else 'Нет данных' }}</td>
+<td>{{ row.scans if row.scans is not none else 'Нет данных' }}</td><td>{{ row.source }}</td></tr>
+{% endfor %}</tbody></table></div>
+{% else %}<p>Нет данных. Импортируйте CSV.</p>{% endif %}
+</section>{% endif %}
+{% endblock %}
