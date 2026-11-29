@@ -1,0 +1,76 @@
+{% extends 'base.html' %}
+{% block main %}
+{% if mode == 'home' %}
+<section class="hero"><h1>Спланировать визит</h1>
+<a class="button primary" href="{{ plan }}">Открыть план здания</a>
+<a class="button secondary" href="{{ calendar }}">Открыть программу</a></section>
+{% elif result %}
+<section class="hero"><a href="{{ url_for('foyer') }}">← Вернуться к точке встречи</a>
+<h1>Спасибо за ответ</h1>
+{% if answer.goal == 'work_study' %}<p>Когда захотите сделать перерыв — вот короткий маршрут.</p>
+{% elif answer.goal == 'meet' and card %}<p>Пока ждёте, можно заглянуть на событие.</p>{% endif %}
+<a href="{{ url_for('foyer', edit=1) }}#purpose">Изменить ответ</a></section>
+{% if card %}
+<section class="panel recommendation" data-goal="{{ answer.goal }}" data-card="{{ card.id }}" data-csrf="{{ csrf }}">
+<h2>{{ card.title }}</h2><p>{{ card.benefit }}</p><p class="note">{{ card.access }}</p>
+<a class="button primary" href="{{ card.url }}" target="_blank" rel="noopener">{{ card.action }}</a>
+</section>
+{% else %}
+<section class="panel"><a class="button secondary" href="{{ plan }}">План здания</a>
+<a class="button secondary" href="{{ calendar }}">Что сейчас можно посмотреть?</a></section>
+{% endif %}
+<section class="panel">
+<h2><span aria-hidden="true">✦</span> Искра на память</h2>
+<form method="post" action="{{ url_for('spark') }}">
+<input type="hidden" name="csrf" value="{{ csrf }}">
+{% if days %}
+<p>Искра сохранена в этом браузере. Если забыть Искру, дни отметок удалятся, а обезличенные ответы сохранятся.</p>
+<button class="secondary" name="action" value="forget">Забыть Искру</button>
+{% else %}
+<p>При следующей отметке в ГЭС-2 она подрастёт.</p>
+<button class="secondary" name="action" value="save">Запомнить Искру на этом устройстве</button>
+{% endif %}
+</form></section>
+{% else %}
+<section class="hero">
+<p class="eyebrow">ТОЧКА ВСТРЕЧИ</p>
+<h1>Встретимся у кафе «Остановка»</h1>
+<p>Ориентир · кафе «Остановка» в Доме культуры «ГЭС-2».</p>
+{% if days and days >= 2 %}<p><span class="grown" aria-hidden="true">✦</span> Ваша вторая отметка в ГЭС-2</p>{% endif %}
+<button class="primary" id="share" data-url="{{ public_link }}" data-csrf="{{ csrf|default('') }}">Поделиться точкой</button>
+<p id="share-status" role="status"></p>
+<input id="share-url" aria-label="Адрес точки встречи" readonly hidden value="{{ public_link }}">
+<a class="button secondary" href="{{ plan }}">Открыть план здания</a>
+</section>
+{% if mode == 'foyer' %}
+<section class="panel" id="purpose">
+<h2>А что привело вас сегодня в ГЭС-2?</h2>
+<p>Ответ помогает команде ГЭС-2 понять, зачем сюда приходят. Можно пропустить вопрос.</p>
+{% if answer and not edit %}
+<p>Ваш ответ · <strong>{{ goals[answer.goal] }}</strong></p>
+<a href="{{ url_for('foyer', edit=1) }}#purpose">Изменить ответ</a>
+<a class="button secondary" href="{{ url_for('foyer', thanks=1) }}">Открыть рекомендацию</a>
+{% else %}
+<form method="post" action="{{ url_for('answer') }}" class="choices">
+<input type="hidden" name="csrf" value="{{ csrf }}">
+{% for key, label in goals.items() %}
+<button class="secondary {{ 'selected' if answer and answer.goal == key }}" name="goal" value="{{ key }}">
+{{ label }}{% if answer and answer.goal == key %} · выбрано{% endif %}</button>
+{% endfor %}
+</form>
+{% if answer and answer.goal == 'other' %}
+<form method="post" action="{{ url_for('answer') }}" class="detail">
+<input type="hidden" name="csrf" value="{{ csrf }}">
+<input type="hidden" name="goal" value="other">
+<label for="detail">Расскажете в двух словах?</label>
+<textarea id="detail" name="detail" maxlength="160" aria-describedby="detail-note">{{ answer.detail or '' }}</textarea>
+<p id="detail-note">Пожалуйста, без имён и контактов.</p>
+<button class="primary" name="action" value="detail">Сохранить ответ</button>
+<button class="secondary" name="action" value="detail" data-skip>Без уточнения</button>
+</form>
+{% endif %}
+{% endif %}
+</section>
+{% endif %}
+{% endif %}
+{% endblock %}

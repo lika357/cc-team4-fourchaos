@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block main %}
+<div class="guide">
+{% if goal %}<a class="back" href="{{ url_for('guide',channel=channel,goal=goal) if place else url_for('guide',channel=channel) }}">← {{ 'К вариантам' if place else 'К вопросам' }}</a>{% endif %}
+<p class="eyebrow">{{ 'В ДОМЕ КУЛЬТУРЫ' if channel=='foyer' else 'ПЛАНИРУЮ ВИЗИТ' }}</p>
+{% if not goal %}
+<h1>Чем вам помочь?</h1><p>{{ 'Выберите цель визита. Ответ попадёт в общую статистику.' if channel=='foyer' else 'Соберите план на день в ГЭС-2.' }}</p>
+<form method="post"><input type="hidden" name="csrf" value="{{ csrf }}">
+{% for code,title in questions.items() %}<button class="rowlink" name="goal" value="{{ code }}">{{ title }} <span>↗</span></button>{% endfor %}</form>
+<a class="back" href="https://ges-2.org/floor-plan">Сразу к плану здания →</a>
+{% elif not place %}
+<h1>{{ 'Где поучиться' if goal=='work_study' else questions[goal] }}</h1>
+{% for id in options[goal] %}{% set p=places[id] %}
+<a class="location" href="{{ url_for('guide',channel=channel,goal=goal,place=id) }}">
+{% if p[4] %}<img alt="Библиотека ГЭС-2" src="https://cdn.v-a-c.org/v-a-c-static/store/verstkaimage/page_translation-77/image_desktop/{{ p[4] }}.jpg">{% endif %}
+<h2>{{ p[0] }} ↗</h2><p>{{ p[1] }}</p></a>{% endfor %}
+{% if goal=='work_study' %}<small>На фотографиях — Библиотека. Источник: сайт ГЭС-2.</small>{% endif %}
+{% else %}{% set p=places[place] %}
+<h1>{{ p[0] }}</h1><p>{{ p[1] }}</p><section class="panel"><h2>Как найти</h2><p>{{ p[2] }}</p>
+<a class="button primary" href="https://ges-2.org/{{ p[3] }}">Открыть {{ 'план' if p[3]=='floor-plan' else 'страницу ГЭС-2' }} ↗</a>
+{% if p[3]!='floor-plan' %}<a class="button secondary" href="https://ges-2.org/floor-plan">План здания</a>{% endif %}
+{% if place=='cafe' %}<a class="button secondary" href="/place/ostanovka">Поделиться точкой</a>{% endif %}</section>
+<aside class="panel"><h2>Идея для прогулки</h2><p>Посмотрите, как меняется вид на здание по дороге к Роще. В исследовании 2025 года 49% опрошенных отметили, что снимали фото или видео для себя, друзей или блога.</p><a href="https://ges-2.org/rules">Правила съёмки ↗</a></aside>
+{% if channel=='foyer' %}<section class="panel"><h2>Запомнить визит?</h2><p>По желанию сохраните Искру в этом браузере. Она поможет учитывать повторные дни посещения. Историю отметок можно удалить.</p><a href="/q/foyer-meeting?thanks=1">Перейти к сохранению Искры →</a></section>{% endif %}
+{% endif %}</div>{% endblock %}

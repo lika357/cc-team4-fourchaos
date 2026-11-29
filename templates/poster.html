@@ -1,0 +1,7 @@
+{% extends 'base.html' %}
+{% block main %}
+<section class="hero poster"><h1>Где здесь поработать?</h1>
+<p>Наведите камеру и найдите место для учёбы, встречи или прогулки.</p>
+<a href="{{ address }}"><img width="220" height="220" src="{{ url_for('qr') }}" alt="QR-код точки встречи"></a>
+<a href="{{ address }}">{{ address }}</a></section>
+<a class="button secondary" href="/guide/home">Планирую визит из дома →</a>{% endblock %}
