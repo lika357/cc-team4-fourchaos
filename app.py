@@ -315,8 +315,8 @@ def staff():
         WHERE shown.kind='show' AND visits.source='foyer' AND shown.day BETWEEN ? AND ?
         GROUP BY shown.goal, shown.card ORDER BY shown.goal, shown.card
     """, bounds).fetchall()
-    show = request.args.get("view") == "show"
-    flow = [] if show else db().execute("SELECT * FROM daily_flow ORDER BY day DESC").fetchall()
+    show_mode = request.args.get("view") == "show"
+    flow = [] if show_mode else db().execute("SELECT * FROM daily_flow ORDER BY day DESC").fetchall()
     from guide import PLACES
     destinations = [(PLACES[row[0]][0],row[1],row[2]) for row in db().execute("""
         SELECT card,source,COUNT(DISTINCT visit) FROM interactions JOIN visits ON id=visit
@@ -328,7 +328,7 @@ def staff():
         WHERE kind IN ('pace','activity','topic') AND interactions.day BETWEEN ? AND ?
         GROUP BY card,kind,source ORDER BY kind DESC,n DESC,card
     """,bounds).fetchall()
-    return render_template("staff.html", start=start, end=end, sources=sources, destinations=destinations, choices=choices, labels=PACE_LABELS, show=show,
+    return render_template("staff.html", start=start, end=end, sources=sources, destinations=destinations, choices=choices, show_mode=show_mode, labels=PACE_LABELS,
                            counts=counts, goals=GOALS, interactions=interactions,
                            cards={card["id"]: card["title"] for card in cards()}, flow=flow)
 
@@ -351,18 +351,19 @@ def tempo(channel):
         abort(404)
     key = visit(channel)
     token = session.setdefault("csrf", secrets.token_urlsafe(24))
-    content = PACE_SCREENS[page]
+    content = PACE_SCREENS[page].replace('src="static/places/', 'src="/static/places/')
     leaf = 'class="choice"' not in content
-    if page != "walks":
-        kind = "activity" if leaf else ("pace" if page in ("quick", "slow") else "topic")
+    metric_page = page[3:] if page.startswith("fig") else page
+    if metric_page != "walks":
+        kind = "activity" if leaf else ("pace" if metric_page in ("quick", "slow") else "topic")
         with db():
             db().execute("INSERT OR IGNORE INTO interactions VALUES (?, ?, '', ?, ?)",
-                         (key,kind,page,today()))
+                         (key,kind,metric_page,today()))
     content = re.sub(r'href="#(\w+)"', lambda m: 'href="' + url_for("tempo",channel=channel,page=m[1]) + '"', content)
     if leaf and channel == "foyer":
         content += render_template("purpose.html", csrf=token, goals=GOALS, page=page,
                                    saved=request.args.get("saved") == "1")
-    return WALK_HTML.split("<section",1)[0] + "<section>" + content + "</section></main></html>"
+    return WALK_HTML.split("<section",1)[0] + f'<section id="{page}">' + content + "</section></main></html>"
 
 if __name__ == "__main__":
     import argparse

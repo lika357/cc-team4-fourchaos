@@ -1,7 +1,7 @@
 {% extends 'base.html' %}
 {% block main %}
-<section class="hero poster"><h1>На один кадр или на целую прогулку?</h1>
-<p>Одна остановка у лестницы или целая прогулка через Рощу. Выберите свой темп.</p>
-<a href="{{ address }}"><img width="220" height="220" src="{{ url_for('qr') }}" alt="QR-код точки встречи"></a>
+<section class="hero poster"><h1>Куда свернём в ГЭС-2?</h1>
+<p>До встречи десять минут? Найдите кадр у лестницы, стол для учёбы или тропу среди берёз. Наведите камеру.</p>
+<a href="{{ address }}"><img width="220" height="220" src="{{ url_for('qr') }}" alt="QR-код гостевого маршрута"></a>
 <a class="button primary" href="{{ address }}">Открыть путеводитель без QR →</a><small>{{ address }}</small></section>
 <a class="button secondary" href="/visit/home">Планирую визит из дома →</a>{% endblock %}
