@@ -338,7 +338,7 @@ install(app, db, visit, check_form, today)
 
 # The public prototype and the live guide use the same editorial content.
 WALK_HTML = (ROOT / "walks.html").read_text(encoding="utf-8-sig")
-PACE_LABELS = dict(re.findall(r'class="choice" href="#(\w+)"><strong>([^<]+?) ↗</strong>', WALK_HTML))
+PACE_LABELS = dict(re.findall(r'class="choice" href="#(\w+)"><strong>(?:<svg[^>]*>.*?</svg>)?([^<]+?) ↗</strong>', WALK_HTML))
 PACE_SCREENS = dict(re.findall(r'<section id="(\w+)"[^>]*>(.*?)</section>', WALK_HTML, re.S))
 
 
@@ -360,6 +360,8 @@ def tempo(channel):
             db().execute("INSERT OR IGNORE INTO interactions VALUES (?, ?, '', ?, ?)",
                          (key,kind,metric_page,today()))
     content = re.sub(r'href="#(\w+)"', lambda m: 'href="' + url_for("tempo",channel=channel,page=m[1]) + '"', content)
+    if page == "quick":
+        content = content.replace("к воде ↗</strong>", 'к <span class="keep-arrow">воде ↗</span></strong>', 1)
     if leaf and channel == "foyer":
         content += render_template("purpose.html", csrf=token, goals=GOALS, page=page,
                                    saved=request.args.get("saved") == "1")

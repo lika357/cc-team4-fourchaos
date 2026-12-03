@@ -1,6 +1,9 @@
 import {copyFileSync, mkdirSync, readFileSync, readdirSync, writeFileSync} from "node:fs";
 
 const assets = {};
+for (const name of readdirSync("design")) {
+  assets["/static/" + name] = readFileSync("design/" + name).toString("base64");
+}
 for (const name of readdirSync("../static/places")) {
   assets["/static/places/" + name] = readFileSync("../static/places/" + name).toString("base64");
 }

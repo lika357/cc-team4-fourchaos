@@ -1,7 +1,7 @@
 import { guide, assets } from "./content.mjs";
 
 const screens = Object.fromEntries([...guide.matchAll(/<section id="(\w+)"[^>]*>(.*?)<\/section>/gs)].map(([, id, body]) => [id, body]));
-const labels = Object.fromEntries([...guide.matchAll(/href="#(\w+)"><strong>([^<]+?) ↗/g)].map(([, id, title]) => [id, title]));
+const labels = Object.fromEntries([...guide.matchAll(/href="#(\w+)"><strong>(?:<svg[^>]*>.*?<\/svg>)?([^<]+?) ↗/g)].map(([, id, title]) => [id, title]));
 const goals = {work:"Поработать или поучиться", walk:"Прогуляться", photo:"Сделать фотографии", meet:"Встретиться", art:"Посетить выставку или событие", family:"Провести время с ребёнком", other:"Другое"};
 const day = () => new Intl.DateTimeFormat("sv-SE", {timeZone:"Europe/Moscow"}).format();
 const html = (body, headers = {}, status = 200) => new Response(body, {
@@ -37,7 +37,7 @@ export default { async fetch(request, env) {
   if (url.pathname === "/staff" && request.method === "GET") return report(request,env,url);
   if (Object.hasOwn(assets,url.pathname) && request.method === "GET") {
     return new Response(Uint8Array.from(atob(assets[url.pathname]), char => char.charCodeAt(0)), {
-      headers: {"Content-Type":url.pathname.endsWith(".webp")?"image/webp":"image/svg+xml","Cache-Control":"public,max-age=3600"}
+      headers: {"Content-Type":({"webp":"image/webp","png":"image/png","css":"text/css; charset=utf-8","js":"text/javascript; charset=utf-8","svg":"image/svg+xml"})[url.pathname.split(".").pop()],"Cache-Control":"public,max-age=3600"}
     });
   }
   if (!["/","/q","/home","/answer"].includes(url.pathname)) return html(frame("<h1>Страница не найдена</h1>"),{},404);
@@ -65,7 +65,7 @@ export default { async fetch(request, env) {
     if (leaf) rows.push(env.DB.prepare("INSERT OR IGNORE INTO openings VALUES (?,?)").bind(id,page.replace(/^fig/,"")));
     await env.DB.batch(rows);
   }
-  const body = screens[page].replaceAll('src="static/places/', 'src="/static/places/')
+  const body = screens[page].replace("к воде ↗</strong>", 'к <span class="keep-arrow">воде ↗</span></strong>').replaceAll('src="static/places/', 'src="/static/places/')
     .replace(/href="#(\w+)"/g, (_, target) => 'href="' + url.pathname + '?page=' + target + '"');
   const survey = track && leaf ? (url.searchParams.has("saved") ? "<p>Спасибо, ответ записан.</p>" : `<details><summary>А что привело вас сегодня в ГЭС-2?</summary><form method="post" action="/answer"><input type="hidden" name="page" value="${page}"><label>Цель визита <select required name="goal"><option value="">Выберите цель</option>${Object.entries(goals).map(([key,title])=>`<option value="${key}">${title}</option>`).join("")}</select></label><button>Сохранить</button></form></details>`) : "";
   return html(guide.split("<section",1)[0] + `<section id="${page}">${body}${survey}</section></main></html>`,
